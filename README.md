@@ -1,5 +1,7 @@
 # Paired Wireless Signal / 一对一无线信号
 
+![Cover](preview.png)
+
 > **Powered by AI / 由 AI 开发制作**  
 > GitHub Repository: [https://github.com/zheng-fc/ONI-PairedWirelessSignal](https://github.com/zheng-fc/ONI-PairedWirelessSignal)
 
