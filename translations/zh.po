@@ -1,0 +1,142 @@
+msgid ""
+msgstr ""
+"Application: Oxygen Not Included\n"
+"POT Version: 2.0\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSSENDER.NAME"
+msgid "<link=\"PAIREDWIRELESSSENDER\">Wireless Signal Sender</link>"
+msgstr "<link=\"PAIREDWIRELESSSENDER\">无线信号发送端</link>"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSSENDER.DESC"
+msgid "A compact dedicated transmitter that forwards its automation signal wirelessly to a single paired receiver."
+msgstr "紧凑型专用无线发射节点，可将输入的自动化信号零延迟传输至唯一配对的接收端。"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSSENDER.EFFECT"
+msgid "Pairs strictly 1-to-1 with a single Wireless Signal Receiver to transmit automation signals remotely with zero latency, including across asteroids and rocket interiors.\n\nRequires no power and can be built anywhere without blocking other buildings."
+msgstr "与单个「无线信号接收端」严格一对一配对，远程零延迟转发自动化信号，支持跨星体与火箭舱室内外传输。\n\n无需耗电，可建造在任意格且不阻挡其他建筑。"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSSENDER.LOGIC_PORT"
+msgid "Wireless Signal Input"
+msgstr "无线信号输入"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSSENDER.LOGIC_PORT_ACTIVE"
+msgid "<b>Green Signal</b>: Sends a Green Signal to the paired Wireless Signal Receiver"
+msgstr "<b>绿色信号</b>：向已配对的无线信号接收端发送绿色信号"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSSENDER.LOGIC_PORT_INACTIVE"
+msgid "<b>Red Signal</b>: Sends a Red Signal to the paired Wireless Signal Receiver"
+msgstr "<b>红色信号</b>：向已配对的无线信号接收端发送红色信号"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSSENDER.DEFAULT_NAME_FORMAT"
+msgid "Wireless Sender #{0}"
+msgstr "无线发送端 #{0}"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSRECEIVER.NAME"
+msgid "<link=\"PAIREDWIRELESSRECEIVER\">Wireless Signal Receiver</link>"
+msgstr "<link=\"PAIREDWIRELESSRECEIVER\">无线信号接收端</link>"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSRECEIVER.DESC"
+msgid "A compact dedicated receiver that outputs the automation signal from its single paired transmitter."
+msgstr "紧凑型专用无线接收节点，实时输出唯一配对发送端传来的自动化信号。"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSRECEIVER.EFFECT"
+msgid "Pairs strictly 1-to-1 with a single Wireless Signal Sender to receive remote automation signals with zero latency, including across asteroids and rocket interiors.\n\nOutputs a Red Signal whenever unpaired or when its paired sender is deconstructed."
+msgstr "与单个「无线信号发送端」严格一对一配对，远程零延迟接收自动化信号，支持跨星体与火箭舱室内外传输。\n\n未配对或对端发送端被拆除时，立即恢复输出红色信号。"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSRECEIVER.LOGIC_PORT"
+msgid "Wireless Signal Output"
+msgstr "无线信号输出"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSRECEIVER.LOGIC_PORT_ACTIVE"
+msgid "<b>Green Signal</b>: Receiving a Green Signal from the paired Wireless Signal Sender"
+msgstr "<b>绿色信号</b>：正在接收已配对无线信号发送端的绿色信号"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSRECEIVER.LOGIC_PORT_INACTIVE"
+msgid "<b>Red Signal</b>: Receiving a Red Signal or currently unpaired"
+msgstr "<b>红色信号</b>：正在接收红色信号或当前尚未配对"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDINGS.PREFABS.PAIREDWIRELESSRECEIVER.DEFAULT_NAME_FORMAT"
+msgid "Wireless Receiver #{0}"
+msgstr "无线接收端 #{0}"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_UNPAIRED.NAME"
+msgid "Unpaired"
+msgstr "未配对"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_UNPAIRED.TOOLTIP"
+msgid "This wireless node is not paired yet.\nSelect an available partner in the side screen to establish a strict 1-to-1 link."
+msgstr "该无线节点尚未配对。\n请在右侧边栏选择一个空闲的对端节点以建立严格一对一连接。"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_PAIRED.NAME"
+msgid "Paired: {Target} ({Signal})"
+msgstr "已配对：{Target}（{Signal}）"
+
+msgctxt "PairedWirelessSignal.STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_PAIRED.TOOLTIP"
+msgid "Strictly paired 1-to-1 with <b>{Target}</b> ({World}).\nCurrent wireless signal: <b>{Signal}</b>."
+msgstr "已与 <b>{Target}</b>（{World}）建立严格一对一配对。\n当前无线信号：<b>{Signal}</b>。"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.TITLE"
+msgid "1-to-1 Wireless Pairing"
+msgstr "一对一无线配对"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.HEADER_SENDER"
+msgid "Select a Receiver (Strict 1-to-1)"
+msgstr "选择无线信号接收端（严格一对一）"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.HEADER_RECEIVER"
+msgid "Select a Sender (Strict 1-to-1)"
+msgstr "选择无线信号发送端（严格一对一）"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.STATUS_UNPAIRED"
+msgid "Status: Unpaired — Click an available target below"
+msgstr "状态：未配对 — 请点击下方空闲节点"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.STATUS_PAIRED"
+msgid "Paired: {0} ({1})"
+msgstr "已配对：{0}（{1}）"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.SIGNAL_GREEN"
+msgid "Green"
+msgstr "绿色信号"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.SIGNAL_RED"
+msgid "Red"
+msgstr "红色信号"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.BUTTON_LOCATE"
+msgid "Locate Partner"
+msgstr "定位对方"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.BUTTON_UNPAIR"
+msgid "Unpair"
+msgstr "解除配对"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.ROW_PAIRED"
+msgid "Paired ({0})"
+msgstr "已配对（{0}）"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.ROW_AVAILABLE"
+msgid "Available"
+msgstr "空闲可配对"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.ROW_UNPAIR_FIRST"
+msgid "Free (Unpair first)"
+msgstr "空闲（需先解绑）"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.ROW_OCCUPIED"
+msgid "Occupied: {0}"
+msgstr "已占用：{0}"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.NO_TARGETS_SENDER"
+msgid "No Wireless Signal Receivers built yet."
+msgstr "当前尚未建造任何无线信号接收端。"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.NO_TARGETS_RECEIVER"
+msgid "No Wireless Signal Senders built yet."
+msgstr "当前尚未建造任何无线信号发送端。"
+
+msgctxt "PairedWirelessSignal.STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.WORLD_ROCKET"
+msgid "Rocket Interior"
+msgstr "火箭内舱"
