@@ -19,14 +19,14 @@ namespace PairedWirelessSignal
                     public static LocString NAME = "<link=\"PAIREDWIRELESSSENDER\">Wireless Signal Sender</link>";
 
                     public static LocString DESC =
-                        "A compact dedicated transmitter that forwards its automation signal wirelessly to a single paired receiver.";
+                        "A compact wireless transmitter that forwards its automation signal remotely to its paired receiver.";
 
                     public static LocString EFFECT =
-                        "Pairs strictly 1-to-1 with a single Wireless Signal Receiver to transmit automation signals remotely with zero latency, including across asteroids and rocket interiors.\n\nRequires no power and can be built anywhere without blocking other buildings.";
+                        "Transmits automation signals wirelessly with zero latency to a paired Wireless Signal Receiver — no long automation wire runs needed, even across asteroids and rocket interiors.\n\nRequires no power and can be built anywhere without blocking other buildings.";
 
                     public static LocString LOGIC_PORT = "Wireless Signal Input";
-                    public static LocString LOGIC_PORT_ACTIVE = "<b>Green Signal</b>: Sends a Green Signal to the paired Wireless Signal Receiver";
-                    public static LocString LOGIC_PORT_INACTIVE = "<b>Red Signal</b>: Sends a Red Signal to the paired Wireless Signal Receiver";
+                    public static LocString LOGIC_PORT_ACTIVE = "<b>Green Signal</b>: Sends a Green Signal wirelessly to the paired receiver";
+                    public static LocString LOGIC_PORT_INACTIVE = "<b>Red Signal</b>: Sends a Red Signal wirelessly to the paired receiver";
                     public static LocString DEFAULT_NAME_FORMAT = "Wireless Sender #{0}";
                 }
 
@@ -35,13 +35,13 @@ namespace PairedWirelessSignal
                     public static LocString NAME = "<link=\"PAIREDWIRELESSRECEIVER\">Wireless Signal Receiver</link>";
 
                     public static LocString DESC =
-                        "A compact dedicated receiver that outputs the automation signal from its single paired transmitter.";
+                        "A compact wireless receiver that outputs the automation signal from its paired transmitter.";
 
                     public static LocString EFFECT =
-                        "Pairs strictly 1-to-1 with a single Wireless Signal Sender to receive remote automation signals with zero latency, including across asteroids and rocket interiors.\n\nOutputs a Red Signal whenever unpaired or when its paired sender is deconstructed.";
+                        "Receives automation signals wirelessly with zero latency from a paired Wireless Signal Sender — no long automation wire runs needed, even across asteroids and rocket interiors.\n\nOutputs a Red Signal whenever unpaired or when its paired sender is deconstructed.";
 
                     public static LocString LOGIC_PORT = "Wireless Signal Output";
-                    public static LocString LOGIC_PORT_ACTIVE = "<b>Green Signal</b>: Receiving a Green Signal from the paired Wireless Signal Sender";
+                    public static LocString LOGIC_PORT_ACTIVE = "<b>Green Signal</b>: Receiving a Green Signal wirelessly from the paired sender";
                     public static LocString LOGIC_PORT_INACTIVE = "<b>Red Signal</b>: Receiving a Red Signal or currently unpaired";
                     public static LocString DEFAULT_NAME_FORMAT = "Wireless Receiver #{0}";
                 }
@@ -57,7 +57,7 @@ namespace PairedWirelessSignal
                     public static LocString NAME = "Unpaired";
 
                     public static LocString TOOLTIP =
-                        "This wireless node is not paired yet.\nSelect an available partner in the side screen to establish a strict 1-to-1 link.";
+                        "This wireless node is not paired yet.\nSelect an available partner in the side screen to establish a wireless link.";
                 }
 
                 public static class PAIREDWIRELESS_PAIRED
@@ -65,7 +65,7 @@ namespace PairedWirelessSignal
                     public static LocString NAME = "Paired: {Target} ({Signal})";
 
                     public static LocString TOOLTIP =
-                        "Strictly paired 1-to-1 with <b>{Target}</b> ({World}).\nCurrent wireless signal: <b>{Signal}</b>.";
+                        "Wirelessly linked with <b>{Target}</b> ({World}).\nCurrent signal: <b>{Signal}</b>.";
                 }
             }
         }
@@ -76,9 +76,9 @@ namespace PairedWirelessSignal
             {
                 public static class PAIRED_WIRELESS
                 {
-                    public static LocString TITLE = "1-to-1 Wireless Pairing";
-                    public static LocString HEADER_SENDER = "Select a Receiver (Strict 1-to-1)";
-                    public static LocString HEADER_RECEIVER = "Select a Sender (Strict 1-to-1)";
+                    public static LocString TITLE = "Wireless Automation Pairing";
+                    public static LocString HEADER_SENDER = "Select a Wireless Receiver";
+                    public static LocString HEADER_RECEIVER = "Select a Wireless Sender";
                     public static LocString STATUS_UNPAIRED = "Status: Unpaired — Click an available target below";
                     public static LocString STATUS_PAIRED = "Paired: {0} ({1})";
                     public static LocString SIGNAL_GREEN = "Green";
