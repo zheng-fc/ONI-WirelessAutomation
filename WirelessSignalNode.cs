@@ -7,9 +7,10 @@ namespace PairedWirelessSignal
     /// <summary>
     /// 无线信号发送端 / 接收端统一核心组件：
     /// - 持久化 nodeGuid / pairedGuid / serialNumber；
-    /// - 发送端监听 GameHashes.LogicEvent，零延迟转发标准 1-bit（绿色 1 / 红色 0）信号给唯一配对接收端；
+    /// - 发送端监听 GameHashes.LogicEvent，零延迟转发标准 1-bit（绿色 1 / 红色 0）信号给同一星球的配对接收端；
+    /// - 严格限定仅在有效星球内部工作，火箭舱室内禁止配对与收发并明确提示；
     /// - 接收端在未配对、解绑或对端拆除时立即输出红色信号（0）；
-    /// - 原生支持自动编号 + UserNameable 自由改名、自定义 StatusItem、动画状态反馈及跨星体/火箭镜头跳转。
+    /// - 原生支持自动编号 + UserNameable 自由改名、自定义 StatusItem、动画状态反馈及本星球镜头定位。
     /// </summary>
     [SerializationConfig(MemberSerialization.OptIn)]
     public sealed class WirelessSignalNode : KMonoBehaviour
@@ -45,6 +46,7 @@ namespace PairedWirelessSignal
 
         private static StatusItem unpairedStatusItem;
         private static StatusItem pairedStatusItem;
+        private static StatusItem rocketUnsupportedStatusItem;
 
         private static readonly Action<object, object> OnLogicValueChangedDelegate =
             (data, context) => ((WirelessSignalNode)context).OnLogicValueChanged(data);
@@ -87,7 +89,7 @@ namespace PairedWirelessSignal
             }
             else
             {
-                if (IsPaired)
+                if (IsPaired && WirelessSignalRegistry.AreOnSameValidPlanet(this, pairedNode))
                 {
                     ApplyReceiverSignal(pairedNode.IsSignalActive);
                 }
@@ -99,8 +101,8 @@ namespace PairedWirelessSignal
 
             RefreshPresentation();
 
-            // 若读档时对端尚未 OnSpawn 或已不存在，下一模拟帧执行一次孤立断链校验
-            if (!string.IsNullOrEmpty(pairedGuid) && !IsPaired && GameScheduler.Instance != null)
+            // 若读档时对端尚未 OnSpawn 或存在跨星体/火箭内旧链接，下一模拟帧执行校验并自愈
+            if ((!string.IsNullOrEmpty(pairedGuid) || IsPaired) && GameScheduler.Instance != null)
             {
                 GameScheduler.Instance.ScheduleNextGameTick("PairedWirelessSignal.ValidateOrphan", _ =>
                 {
@@ -192,6 +194,18 @@ namespace PairedWirelessSignal
                 return;
             }
 
+            if (!WirelessSignalRegistry.IsOnValidPlanetWorld(this))
+            {
+                currentSignalActive = false;
+                if (IsPaired)
+                {
+                    WirelessSignalRegistry.Unpair(this);
+                }
+
+                RefreshPresentation();
+                return;
+            }
+
             int rawValue = logicPorts.GetInputValue(WirelessSenderConfig.INPUT_PORT_ID);
             bool active = LogicCircuitNetwork.IsBitActive(0, rawValue);
             bool changed = currentSignalActive != active;
@@ -199,7 +213,14 @@ namespace PairedWirelessSignal
 
             if (IsPaired)
             {
-                pairedNode.ApplyReceiverSignal(active);
+                if (WirelessSignalRegistry.AreOnSameValidPlanet(this, pairedNode))
+                {
+                    pairedNode.ApplyReceiverSignal(active);
+                }
+                else
+                {
+                    WirelessSignalRegistry.Unpair(this);
+                }
             }
 
             RefreshPresentation();
@@ -216,6 +237,18 @@ namespace PairedWirelessSignal
                 return;
             }
 
+            if (!WirelessSignalRegistry.IsOnValidPlanetWorld(this))
+            {
+                currentSignalActive = false;
+                if (IsPaired)
+                {
+                    WirelessSignalRegistry.Unpair(this);
+                }
+
+                RefreshPresentation();
+                return;
+            }
+
             if (logicPorts != null)
             {
                 int rawValue = logicPorts.GetInputValue(WirelessSenderConfig.INPUT_PORT_ID);
@@ -224,7 +257,14 @@ namespace PairedWirelessSignal
 
             if (IsPaired)
             {
-                pairedNode.ApplyReceiverSignal(currentSignalActive);
+                if (WirelessSignalRegistry.AreOnSameValidPlanet(this, pairedNode))
+                {
+                    pairedNode.ApplyReceiverSignal(currentSignalActive);
+                }
+                else
+                {
+                    WirelessSignalRegistry.Unpair(this);
+                }
             }
 
             RefreshPresentation();
@@ -237,7 +277,8 @@ namespace PairedWirelessSignal
                 return;
             }
 
-            bool effectiveActive = IsPaired && active;
+            bool validLink = IsPaired && WirelessSignalRegistry.AreOnSameValidPlanet(this, pairedNode);
+            bool effectiveActive = validLink && active;
             currentSignalActive = effectiveActive;
 
             if (logicPorts != null)
@@ -288,30 +329,8 @@ namespace PairedWirelessSignal
             return gameObject.GetProperName();
         }
 
-        public string GetWorldDisplayName()
-        {
-            WorldContainer world = this.GetMyWorld();
-            if (world == null)
-            {
-                return string.Empty;
-            }
-
-            if (world.IsModuleInterior)
-            {
-                string interiorName = world.GetProperName();
-                if (!string.IsNullOrEmpty(interiorName))
-                {
-                    return interiorName;
-                }
-
-                return STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.WORLD_ROCKET.text;
-            }
-
-            return world.GetProperName() ?? string.Empty;
-        }
-
         /// <summary>
-        /// 镜头跳转至当前已配对的对端节点（支持同星体直接聚焦与跨星体/火箭内舱安全切屏，自带返回原镜头按钮）。
+        /// 仅限本星球内部平滑镜头聚焦至当前配对的对端节点（不跨星切屏，自带返回原镜头按钮）。
         /// </summary>
         public void FocusCameraOnPartner()
         {
@@ -321,38 +340,12 @@ namespace PairedWirelessSignal
             }
 
             WirelessSignalNode target = pairedNode;
-            if (target == null || target.IsNullOrDestroyed())
+            if (!WirelessSignalRegistry.AreOnSameValidPlanet(this, target))
             {
                 return;
             }
 
-            int targetWorldId = target.GetMyWorldId();
-            int activeWorldId = ClusterManager.Instance != null ? ClusterManager.Instance.activeWorldId : targetWorldId;
-
-            if (targetWorldId == activeWorldId || ClusterManager.Instance == null || ClusterManager.Instance.GetWorld(targetWorldId) == null)
-            {
-                GameUtil.FocusCamera(target.transform, select: true, show_back_button: true);
-            }
-            else
-            {
-                Vector3 targetPos = target.transform.GetPosition();
-                GameUtil.FocusCameraOnWorld(
-                    targetWorldId,
-                    targetPos,
-                    forceOrthgraphicSize: -1f,
-                    callback: () =>
-                    {
-                        if (target != null && !target.IsNullOrDestroyed() && SelectTool.Instance != null)
-                        {
-                            KSelectable targetSelectable = target.GetComponent<KSelectable>();
-                            if (targetSelectable != null)
-                            {
-                                SelectTool.Instance.Select(targetSelectable, true);
-                            }
-                        }
-                    },
-                    show_back_button: true);
-            }
+            GameUtil.FocusCamera(target.transform, select: true, show_back_button: true);
         }
 
         public void RefreshPresentation()
@@ -370,7 +363,20 @@ namespace PairedWirelessSignal
 
             EnsureStatusItems();
 
-            StatusItem desired = IsPaired ? pairedStatusItem : unpairedStatusItem;
+            StatusItem desired;
+            if (!WirelessSignalRegistry.IsOnValidPlanetWorld(this))
+            {
+                desired = rocketUnsupportedStatusItem;
+            }
+            else if (IsPaired)
+            {
+                desired = pairedStatusItem;
+            }
+            else
+            {
+                desired = unpairedStatusItem;
+            }
+
             if (statusItemGuid == Guid.Empty)
             {
                 statusItemGuid = selectable.AddStatusItem(desired, this);
@@ -388,7 +394,7 @@ namespace PairedWirelessSignal
                 return;
             }
 
-            bool activeVisual = IsPaired && currentSignalActive;
+            bool activeVisual = WirelessSignalRegistry.IsOnValidPlanetWorld(this) && IsPaired && currentSignalActive;
             if (animInitialized && activeVisual == lastAnimActive)
             {
                 return;
@@ -465,6 +471,27 @@ namespace PairedWirelessSignal
                 pairedStatusItem.resolveStringCallback_shouldStillCallIfDataIsNull = true;
                 pairedStatusItem.resolveTooltipCallback_shouldStillCallIfDataIsNull = true;
             }
+
+            if (rocketUnsupportedStatusItem == null)
+            {
+                rocketUnsupportedStatusItem = new StatusItem(
+                    id: "PairedWirelessRocketUnsupported",
+                    name: STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_ROCKET_UNSUPPORTED.NAME.text,
+                    tooltip: STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_ROCKET_UNSUPPORTED.TOOLTIP.text,
+                    icon: "status_item_exclamation",
+                    icon_type: StatusItem.IconType.Exclamation,
+                    notification_type: NotificationType.BadMinor,
+                    allow_multiples: false,
+                    render_overlay: OverlayModes.Logic.ID,
+                    status_overlays: StatusItem.ALL_OVERLAYS,
+                    showWorldIcon: true,
+                    resolve_string_callback: (_, __) => STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_ROCKET_UNSUPPORTED.NAME.text);
+
+                rocketUnsupportedStatusItem.resolveTooltipCallback = (_, __) =>
+                    STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_ROCKET_UNSUPPORTED.TOOLTIP.text;
+                rocketUnsupportedStatusItem.resolveStringCallback_shouldStillCallIfDataIsNull = true;
+                rocketUnsupportedStatusItem.resolveTooltipCallback_shouldStillCallIfDataIsNull = true;
+            }
         }
 
         private static string ResolvePairedStatusName(string _, object data)
@@ -496,15 +523,8 @@ namespace PairedWirelessSignal
                 ? STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.SIGNAL_GREEN.text
                 : STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.SIGNAL_RED.text;
 
-            string worldName = node.PairedNode.GetWorldDisplayName();
-            if (string.IsNullOrEmpty(worldName))
-            {
-                worldName = "-";
-            }
-
             return STRINGS.BUILDING.STATUSITEMS.PAIREDWIRELESS_PAIRED.TOOLTIP.text
                 .Replace("{Target}", node.PairedNode.GetDisplayName())
-                .Replace("{World}", worldName)
                 .Replace("{Signal}", signalText);
         }
     }

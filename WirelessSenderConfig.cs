@@ -58,6 +58,12 @@ namespace PairedWirelessSignal
         {
             base.ConfigureBuildingTemplate(go, prefab_tag);
             go.AddOrGet<UserNameable>();
+
+            KPrefabID prefabId = go.GetComponent<KPrefabID>();
+            if (prefabId != null)
+            {
+                prefabId.AddTag(GameTags.NotRocketInteriorBuilding, false);
+            }
         }
 
         public override void DoPostConfigureComplete(GameObject go)

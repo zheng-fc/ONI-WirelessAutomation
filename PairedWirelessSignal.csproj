@@ -9,7 +9,7 @@
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <AssemblyTitle>PairedWirelessSignal</AssemblyTitle>
     <Product>PairedWirelessSignal</Product>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- 如你的缺氧安装路径不同，请修改下面这一行，或编译时传入 /p:GameManagedDir=... -->
     <GameManagedDir Condition="'$(GameManagedDir)' == ''">E:\SteamLibrary\steamapps\common\OxygenNotIncluded\OxygenNotIncluded_Data\Managed</GameManagedDir>

@@ -160,6 +160,63 @@ namespace PairedWirelessSignal
     }
 
     /// <summary>
+    /// 双重兜底禁止在火箭舱室内放置无线发送端/接收端（防止通过复制快捷键 B 或蓝图绕过建造栏限制）。
+    /// </summary>
+    [HarmonyPatch(
+        typeof(BuildingDef),
+        nameof(BuildingDef.IsValidPlaceLocation),
+        new[]
+        {
+            typeof(UnityEngine.GameObject),
+            typeof(int),
+            typeof(Orientation),
+            typeof(bool),
+            typeof(string),
+            typeof(bool)
+        },
+        new[]
+        {
+            ArgumentType.Normal,
+            ArgumentType.Normal,
+            ArgumentType.Normal,
+            ArgumentType.Normal,
+            ArgumentType.Out,
+            ArgumentType.Normal
+        })]
+    internal static class Patch_BuildingDef_IsValidPlaceLocation
+    {
+        private static void Postfix(
+            BuildingDef __instance,
+            int cell,
+            ref string fail_reason,
+            ref bool __result)
+        {
+            if (!__result || __instance == null)
+            {
+                return;
+            }
+
+            if (__instance.PrefabID != WirelessSenderConfig.ID && __instance.PrefabID != WirelessReceiverConfig.ID)
+            {
+                return;
+            }
+
+            if (!Grid.IsValidCell(cell))
+            {
+                return;
+            }
+
+            byte worldIdx = Grid.WorldIdx[cell];
+            WorldContainer world = ClusterManager.Instance != null ? ClusterManager.Instance.GetWorld(worldIdx) : null;
+            if (worldIdx == ClusterManager.INVALID_WORLD_IDX || world == null || world.IsModuleInterior)
+            {
+                __result = false;
+                fail_reason = STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.CANNOT_BUILD_IN_ROCKET.text;
+            }
+        }
+    }
+
+    /// <summary>
     /// 场景退出/读新档时彻底清空全局配对注册表，避免跨存档残留引用。
     /// </summary>
     [HarmonyPatch(typeof(Game), "OnDestroy")]

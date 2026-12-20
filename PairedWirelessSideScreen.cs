@@ -8,9 +8,10 @@ using UnityEngine.UI;
 namespace PairedWirelessSignal
 {
     /// <summary>
-    /// 克隆原版 LogicBroadcastChannelSideScreen 构建的原生风格「一对一无线配对」侧边栏：
+    /// 克隆原版 LogicBroadcastChannelSideScreen 构建的原生风格「无线自动化配对」侧边栏：
+    /// - 仅展示与当前节点位于同一星球（同 worldId 且非火箭舱室）的对端节点；
     /// - 顶部状态栏显示当前配对对象与绿/红信号状态，已配对时显示原生 KButton「定位对方」与「解除配对」；
-    /// - 下方列表按「当前已配对 → 空闲可配对 → 已被其他节点占用（锁定灰显）」排序；
+    /// - 若因老存档/沙盒在火箭舱室内选中节点，明确提示不支持火箭舱室且屏蔽配对；
     /// - 所有克隆 LocText 在 SetText 前强制清空 key，彻底避免原版 LocString 键覆写译文。
     /// </summary>
     public sealed class PairedWirelessSideScreen : SideScreenContent
@@ -177,7 +178,6 @@ namespace PairedWirelessSignal
 
             int insertIndex = headerLabel != null ? headerLabel.transform.GetSiblingIndex() + 1 : 0;
 
-            // 1. 当前配对状态文字行（克隆 headerLabel 继承 Klei 原生字体与排版样式）
             if (headerLabel != null)
             {
                 GameObject statusGo = UnityEngine.Object.Instantiate(headerLabel.gameObject, parentTransform, false);
@@ -191,7 +191,6 @@ namespace PairedWirelessSignal
                 }
             }
 
-            // 2. 操作按钮容器（「定位对方」 + 「解除配对」）
             GameObject barGo = new GameObject(
                 "PairedWirelessActionBar",
                 typeof(RectTransform),
@@ -395,9 +394,28 @@ namespace PairedWirelessSignal
                     ? STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.HEADER_SENDER.text
                     : STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.HEADER_RECEIVER.text);
 
+            // 若因老存档/沙盒在火箭舱室内选中节点，明确提示并禁用配对
+            if (!WirelessSignalRegistry.IsOnValidPlanetWorld(targetNode))
+            {
+                SetLocText(statusSummaryLabel, STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.STATUS_ROCKET_UNSUPPORTED.text);
+                if (actionBarContainer != null)
+                {
+                    actionBarContainer.SetActive(false);
+                }
+
+                if (noChannelRow != null)
+                {
+                    noChannelRow.SetActive(true);
+                    LocText noRowText = noChannelRow.GetComponentInChildren<LocText>(true);
+                    SetLocText(noRowText, STRINGS.UI.UISIDESCREENS.PAIRED_WIRELESS.STATUS_ROCKET_UNSUPPORTED.text);
+                }
+
+                return;
+            }
+
             UpdateTopStatusAndButtons();
 
-            List<WirelessSignalNode> candidates = WirelessSignalRegistry.GetOppositeNodes(targetNode.isSender);
+            List<WirelessSignalNode> candidates = WirelessSignalRegistry.GetOppositeNodesOnSamePlanet(targetNode);
             SortCandidates(candidates);
 
             if (noChannelRow != null)
@@ -420,8 +438,6 @@ namespace PairedWirelessSignal
                 return;
             }
 
-            bool showWorldTag = ClusterManager.Instance != null && ClusterManager.Instance.worldCount > 1;
-
             for (int i = 0; i < candidates.Count; i++)
             {
                 WirelessSignalNode candidate = candidates[i];
@@ -435,7 +451,7 @@ namespace PairedWirelessSignal
                 row.SetActive(true);
                 spawnedRows.Add(row);
 
-                PopulateRow(row, candidate, showWorldTag);
+                PopulateRow(row, candidate);
             }
         }
 
@@ -472,8 +488,6 @@ namespace PairedWirelessSignal
 
         private void SortCandidates(List<WirelessSignalNode> candidates)
         {
-            int myWorldId = targetNode.GetMyWorldId();
-
             candidates.Sort((a, b) =>
             {
                 int bucketA = GetSortBucket(a);
@@ -481,13 +495,6 @@ namespace PairedWirelessSignal
                 if (bucketA != bucketB)
                 {
                     return bucketA.CompareTo(bucketB);
-                }
-
-                int sameWorldA = a.GetMyWorldId() == myWorldId ? 0 : 1;
-                int sameWorldB = b.GetMyWorldId() == myWorldId ? 0 : 1;
-                if (sameWorldA != sameWorldB)
-                {
-                    return sameWorldA.CompareTo(sameWorldB);
                 }
 
                 if (a.SerialNumber != b.SerialNumber)
@@ -514,7 +521,7 @@ namespace PairedWirelessSignal
             return 2; // 已被其他节点占用
         }
 
-        private void PopulateRow(GameObject row, WirelessSignalNode candidate, bool showWorldTag)
+        private void PopulateRow(GameObject row, WirelessSignalNode candidate)
         {
             HierarchyReferences refs = row.GetComponent<HierarchyReferences>();
             if (refs == null)
@@ -527,16 +534,7 @@ namespace PairedWirelessSignal
             bool canPairNow = !targetNode.IsPaired && !candidate.IsPaired;
 
             LocText nameLabel = refs.GetReference<LocText>("Label");
-            string displayName = candidate.GetDisplayName();
-            if (showWorldTag)
-            {
-                string worldName = candidate.GetWorldDisplayName();
-                if (!string.IsNullOrEmpty(worldName))
-                {
-                    displayName = $"{displayName} ({worldName})";
-                }
-            }
-            SetLocText(nameLabel, displayName);
+            SetLocText(nameLabel, candidate.GetDisplayName());
 
             LocText statusLabel = refs.GetReference<LocText>("DistanceLabel");
             string statusText;
@@ -578,22 +576,14 @@ namespace PairedWirelessSignal
             if (worldIcon != null)
             {
                 WorldContainer world = candidate.GetMyWorld();
-                if (world != null)
+                if (world != null && !world.IsModuleInterior)
                 {
                     worldIcon.gameObject.SetActive(true);
-                    if (world.IsModuleInterior)
+                    Tuple<Sprite, Color> worldSprite = Def.GetUISprite(world.gameObject, "ui", false);
+                    if (worldSprite != null)
                     {
-                        worldIcon.sprite = Assets.GetSprite("icon_category_rocketry");
-                        worldIcon.color = Color.white;
-                    }
-                    else
-                    {
-                        Tuple<Sprite, Color> worldSprite = Def.GetUISprite(world.gameObject, "ui", false);
-                        if (worldSprite != null)
-                        {
-                            worldIcon.sprite = worldSprite.first;
-                            worldIcon.color = worldSprite.second;
-                        }
+                        worldIcon.sprite = worldSprite.first;
+                        worldIcon.color = worldSprite.second;
                     }
                 }
                 else
@@ -602,7 +592,6 @@ namespace PairedWirelessSignal
                 }
             }
 
-            // 已占用或锁定不可直接点击的行做柔和灰显，一眼区分空闲与锁定
             CanvasGroup cg = row.GetComponent<CanvasGroup>() ?? row.AddComponent<CanvasGroup>();
             cg.alpha = isCandidateOccupiedByOther ? 0.55f : (isOurPartner || canPairNow ? 1f : 0.78f);
 
@@ -620,7 +609,7 @@ namespace PairedWirelessSignal
                         return;
                     }
 
-                    // 严格 1-to-1：仅当双方都处于空闲状态时才允许点击配对；已配对/已占用节点绝不静默抢占
+                    // 严格 1-to-1 + 同星球校验：仅当双方均位于本星球且均为空闲状态时允许配对
                     if (!targetNode.IsPaired && !capturedCandidate.IsPaired)
                     {
                         WirelessSignalRegistry.TryPair(targetNode, capturedCandidate);

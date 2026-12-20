@@ -4,11 +4,11 @@ using System.Collections.Generic;
 namespace PairedWirelessSignal
 {
     /// <summary>
-    /// 全局一对一无线信号注册表与严格 1-to-1 配对管理器：
-    /// - 按持久化 nodeGuid 管理当前存档内全部发送端与接收端（天然跨星体/跨火箭舱室）；
+    /// 无线自动化全局注册表与同星球严格 1-to-1 配对管理器：
+    /// - 按持久化 nodeGuid 管理当前存档内全部发送端与接收端；
+    /// - 严格限定仅允许同一星球内部节点配对与传输，严禁跨星球或火箭舱室内部节点参与配对/收发；
     /// - 严格维护双向 1-to-1 不变量：任意节点最多绑定 1 个对端，绝不允许第三方静默抢占覆盖；
-    /// - 兼容读档时发送端与接收端任意先后 OnSpawn，自动重连并同步信号；
-    /// - 场景销毁/读新档时彻底清空，零跨存档残留。
+    /// - 兼容读档任意先后 OnSpawn，老存档若含跨星体/火箭内记录则在读档时自动安全解除并归零接收端。
     /// </summary>
     internal static class WirelessSignalRegistry
     {
@@ -28,6 +28,36 @@ namespace PairedWirelessSignal
             OrderedNodes.Clear();
             nextSenderSerial = 1;
             nextReceiverSerial = 1;
+        }
+
+        /// <summary>
+        /// 校验节点是否位于有效的普通星球世界中（非无效世界、非火箭舱室内部）。
+        /// </summary>
+        public static bool IsOnValidPlanetWorld(WirelessSignalNode node)
+        {
+            if (node == null || node.IsNullOrDestroyed())
+            {
+                return false;
+            }
+
+            int worldId = node.GetMyWorldId();
+            if (worldId == ClusterManager.INVALID_WORLD_IDX || ClusterManager.Instance == null)
+            {
+                return false;
+            }
+
+            WorldContainer world = ClusterManager.Instance.GetWorld(worldId);
+            return world != null && !world.IsModuleInterior;
+        }
+
+        /// <summary>
+        /// 校验两个节点是否均位于有效星球且处于同一星球内部。
+        /// </summary>
+        public static bool AreOnSameValidPlanet(WirelessSignalNode a, WirelessSignalNode b)
+        {
+            return IsOnValidPlanetWorld(a)
+                && IsOnValidPlanetWorld(b)
+                && a.GetMyWorldId() == b.GetMyWorldId();
         }
 
         public static void ObserveExistingSerial(bool isSender, int serial)
@@ -108,7 +138,20 @@ namespace PairedWirelessSignal
 
             ObserveExistingSerial(node.isSender, node.SerialNumber);
 
-            // 尝试按持久化 pairedGuid 恢复双向 1-to-1 配对（兼容任意读档先后顺序）
+            // 若老存档/沙盒节点位于火箭舱室或无效世界，立即清理任何残留配对并归零接收端
+            if (!IsOnValidPlanetWorld(node))
+            {
+                if (!string.IsNullOrEmpty(node.PairedGuid) || node.PairedNode != null)
+                {
+                    node.ClearPartnerInternal(clearSavedGuid: true);
+                    node.OnPartnerUnpairedOrDestroyed();
+                }
+
+                NotifyChanged();
+                return;
+            }
+
+            // 尝试按持久化 pairedGuid 恢复同星球双向 1-to-1 配对（兼容任意读档先后顺序）
             TryRestoreSavedPair(node);
             NotifyChanged();
         }
@@ -160,12 +203,34 @@ namespace PairedWirelessSignal
                 return;
             }
 
+            if (!IsOnValidPlanetWorld(node))
+            {
+                node.ClearPartnerInternal(clearSavedGuid: true);
+                node.OnPartnerUnpairedOrDestroyed();
+                return;
+            }
+
             if (!NodesByGuid.TryGetValue(node.PairedGuid, out WirelessSignalNode candidate)
                 || candidate == null
                 || candidate.IsNullOrDestroyed()
                 || candidate == node
                 || candidate.isSender == node.isSender)
             {
+                return;
+            }
+
+            // 老存档若存在跨星体或火箭内配对记录，自动安全解除配对并将接收端归零
+            if (!AreOnSameValidPlanet(node, candidate))
+            {
+                node.ClearPartnerInternal(clearSavedGuid: true);
+                node.OnPartnerUnpairedOrDestroyed();
+
+                if (string.Equals(candidate.PairedGuid, node.NodeGuid, StringComparison.Ordinal))
+                {
+                    candidate.ClearPartnerInternal(clearSavedGuid: true);
+                    candidate.OnPartnerUnpairedOrDestroyed();
+                }
+
                 return;
             }
 
@@ -192,7 +257,7 @@ namespace PairedWirelessSignal
         }
 
         /// <summary>
-        /// 读档完成后校验孤立断链（如对端所在火箭舱室已销毁），自动清理并归零接收端。
+        /// 读档完成后校验孤立断链、跨星体或火箭舱室非法链接，自动清理并归零接收端。
         /// </summary>
         public static void ValidateOrphanLink(WirelessSignalNode node)
         {
@@ -203,6 +268,11 @@ namespace PairedWirelessSignal
 
             if (node.PairedNode != null)
             {
+                if (!AreOnSameValidPlanet(node, node.PairedNode))
+                {
+                    Unpair(node);
+                }
+
                 return;
             }
 
@@ -219,7 +289,7 @@ namespace PairedWirelessSignal
         }
 
         /// <summary>
-        /// 严格一对一配对：仅当双方异构（一发一收）且均未配对时才允许建立连接，绝不静默抢占已有配对。
+        /// 严格一对一 + 同星球校验：仅当双方位于同一有效星球（非火箭舱室）、异构且均未配对时才允许建立连接。
         /// </summary>
         public static bool TryPair(WirelessSignalNode a, WirelessSignalNode b)
         {
@@ -229,6 +299,11 @@ namespace PairedWirelessSignal
             }
 
             if (a == b || a.isSender == b.isSender)
+            {
+                return false;
+            }
+
+            if (!AreOnSameValidPlanet(a, b))
             {
                 return false;
             }
@@ -280,17 +355,30 @@ namespace PairedWirelessSignal
             NotifyChanged();
         }
 
-        public static List<WirelessSignalNode> GetOppositeNodes(bool forSender)
+        /// <summary>
+        /// 仅返回与当前节点位于同一有效星球（同 worldId 且非火箭舱室）的对端节点列表。
+        /// </summary>
+        public static List<WirelessSignalNode> GetOppositeNodesOnSamePlanet(WirelessSignalNode forNode)
         {
-            List<WirelessSignalNode> result = new List<WirelessSignalNode>(OrderedNodes.Count);
-            bool targetIsSender = !forSender;
+            List<WirelessSignalNode> result = new List<WirelessSignalNode>();
+            if (!IsOnValidPlanetWorld(forNode))
+            {
+                return result;
+            }
+
+            bool targetIsSender = !forNode.isSender;
+            int worldId = forNode.GetMyWorldId();
 
             for (int i = 0; i < OrderedNodes.Count; i++)
             {
-                WirelessSignalNode node = OrderedNodes[i];
-                if (node != null && !node.IsNullOrDestroyed() && node.isSender == targetIsSender)
+                WirelessSignalNode candidate = OrderedNodes[i];
+                if (candidate != null
+                    && !candidate.IsNullOrDestroyed()
+                    && candidate.isSender == targetIsSender
+                    && candidate.GetMyWorldId() == worldId
+                    && IsOnValidPlanetWorld(candidate))
                 {
-                    result.Add(node);
+                    result.Add(candidate);
                 }
             }
 
