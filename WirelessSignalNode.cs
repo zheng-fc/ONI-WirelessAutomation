@@ -48,11 +48,25 @@ namespace PairedWirelessSignal
         private static StatusItem pairedStatusItem;
         private static StatusItem rocketUnsupportedStatusItem;
 
+        // EventSystem.Entry.Invoke(object data) 实际调用 extHandler.Invoke(this.context, data)：
+        // 第 1 参数为 Subscribe 传入的 context (this)，第 2 参数为事件载荷 data。
         private static readonly Action<object, object> OnLogicValueChangedDelegate =
-            (data, context) => ((WirelessSignalNode)context).OnLogicValueChanged(data);
+            (context, data) =>
+            {
+                if (context is WirelessSignalNode node && !node.IsNullOrDestroyed())
+                {
+                    node.OnLogicValueChanged(data);
+                }
+            };
 
         private static readonly Action<object, object> OnNameChangedDelegate =
-            (data, context) => ((WirelessSignalNode)context).OnNameChanged(data);
+            (context, data) =>
+            {
+                if (context is WirelessSignalNode node && !node.IsNullOrDestroyed())
+                {
+                    node.OnNameChanged(data);
+                }
+            };
 
         public string NodeGuid => nodeGuid;
         public string PairedGuid => pairedGuid;
